@@ -133,7 +133,8 @@ jobs:
             revision="$(git symbolic-ref --short HEAD)"
             echo "Revision is nil; building default branch $revision"
           fi
-          git checkout "$revision"
+          git fetch --filter=blob:none origin "$revision"
+          git checkout FETCH_HEAD
           mkdir -p ~/.emacs.d/tree-sitter
           cc -shared -fPIC -o ~/.emacs.d/tree-sitter/libtree-sitter-unison.so \
             -I src src/parser.c src/scanner.c

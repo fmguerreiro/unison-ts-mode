@@ -217,7 +217,8 @@ If auto-install fails:
 ```sh
 git clone https://github.com/kylegoetz/tree-sitter-unison.git
 cd tree-sitter-unison
-git checkout bd385224a50baa039d0390fc749be0a0a3071b75
+git fetch origin f216473e81a3fee58a95431d232d5f2642fd3e41
+git checkout FETCH_HEAD
 
 # Determine shared library extension
 if [ "$(uname)" = "Darwin" ]; then soext="dylib"
