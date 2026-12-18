@@ -73,6 +73,8 @@
           (ability_declaration (constructor (constructor_name) @font-lock-function-name-face))
           ;; Record field names, in types, literals, patterns, access and updates
           ((field_name) @font-lock-property-name-face)
+          ;; The .set suffix of setters (r@x.set v, (@x.set)) belongs to the field
+          (".set" @font-lock-property-name-face)
           ;; Pattern variables bind names, so they are declarations rather
           ;; than uses, at any nesting depth: (a, (b, c)) = (1, (2, 3))
           (pattern (var_or_nullary_ctor (regular_identifier) @font-lock-variable-name-face))

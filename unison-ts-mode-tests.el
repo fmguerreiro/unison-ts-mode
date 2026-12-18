@@ -675,6 +675,18 @@ these names: pure\", so this fixture must not use that form."
     (should (eq (unison-ts-mode-tests--face-at-string "@cb") 'font-lock-operator-face))
     (should (eq (unison-ts-mode-tests--face-at-string "cb") 'font-lock-property-name-face))))
 
+(ert-deftest unison-ts-font-lock/record-setter ()
+  "The .set of a record setter (r@field.set v) should be highlighted like the field."
+  (unison-ts-mode-tests--with-buffer "setX r v = r@sx.set v"
+    (should (eq (unison-ts-mode-tests--face-at-string ".set") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "sx") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-setter-accessor ()
+  "The .set of a setter function ((@field.set)) should be highlighted like the field."
+  (unison-ts-mode-tests--with-buffer "setter = (@tx.set)"
+    (should (eq (unison-ts-mode-tests--face-at-string ".set") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "tx") 'font-lock-property-name-face))))
+
 (ert-deftest unison-ts-font-lock/as-pattern-not-record-access ()
   "As-patterns (x@(...)) should not highlight the bound name as a field."
   (unison-ts-mode-tests--with-buffer "f = cases\n  whole@(Some n) -> whole"
