@@ -217,7 +217,7 @@ If auto-install fails:
 ```sh
 git clone https://github.com/kylegoetz/tree-sitter-unison.git
 cd tree-sitter-unison
-git fetch origin f216473e81a3fee58a95431d232d5f2642fd3e41
+git fetch origin b08375429ed3a226fd9ed2376c59960bfd3d70b5
 git checkout FETCH_HEAD
 
 # Determine shared library extension

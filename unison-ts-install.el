@@ -43,7 +43,7 @@ fetches from any host."
   :type 'string
   :group 'unison-ts)
 
-(defcustom unison-ts-grammar-revision "f216473e81a3fee58a95431d232d5f2642fd3e41"
+(defcustom unison-ts-grammar-revision "b08375429ed3a226fd9ed2376c59960bfd3d70b5"
   "Git revision (branch, tag, or commit) for the grammar.
 If nil, uses the default branch."
   :type '(choice (const :tag "Default branch" nil)
