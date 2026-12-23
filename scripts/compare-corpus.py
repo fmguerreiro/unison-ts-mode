@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -71,10 +72,22 @@ def fixtures(grammar, compiler, extra):
             yield f'extra/{path.relative_to(extra)}', path.read_text()
 
 
-def snapshot(mode, grammar, cases, target):
-    with target.open('w') as stream:
-        subprocess.run(['emacs', '-Q', '--batch', '-L', mode, '-l', Path(__file__).with_name('corpus.el'),
-                        grammar, cases], stdout=stream, check=True)
+def snapshots(out, runs):
+    def capture(name):
+        mode, grammar = runs[name]
+        with (out / f'{name}.jsonl').open('w') as stream:
+            subprocess.run(['emacs', '-Q', '--batch', '-L', mode, '-l',
+                            Path(__file__).with_name('corpus.el'), grammar, out / 'cases.jsonl'],
+                           stdout=stream, check=True)
+
+    with ThreadPoolExecutor(max_workers=len(runs)) as pool:
+        jobs = [pool.submit(capture, name) for name in runs]
+        for job in jobs:
+            job.result()
+
+    if 'grammar' not in runs:
+        print('Grammar pin unchanged; reusing the base snapshot')
+        (out / 'grammar.jsonl').hardlink_to(out / 'base.jsonl')
 
 
 def compare(out, names):
@@ -94,7 +107,8 @@ def compare(out, names):
                 totals[name] += run.pop('seconds', 0)
                 broken[name] += bool(run.get('errors'))
                 failed += 'exception' in run
-            base, grammar, head = runs.values()
+            base, head = runs['base'], runs['head']
+            grammar = runs.setdefault('grammar', base)
             if base != grammar or grammar != head or 'exception' in head:
                 changed += 1
                 regressions += base.get('errors') == [] and bool(head.get('errors'))
@@ -133,9 +147,11 @@ def main():
     if not count:
         parser.error('No cases selected')
     print(f'{count} cases, Unison {UNISON}', flush=True)
-    runs = {'base': (base, old), 'grammar': (base, new), 'head': (head, new)}
-    for name, (mode, grammar) in runs.items():
-        snapshot(mode, grammar, cases, out / f'{name}.jsonl')
+    runs = {'base': (base, old)}
+    if old != new:
+        runs['grammar'] = (base, new)
+    runs['head'] = (head, new)
+    snapshots(out, runs)
     return compare(out, runs)
 
 
