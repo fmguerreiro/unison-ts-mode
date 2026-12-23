@@ -16,6 +16,53 @@ permissions:
   contents: read
 
 jobs:
+  upstream:
+    name: Check upstream parse trees
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect a grammar pin change
+        id: pin
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          pin() {
+            git show "$1:unison-ts-install.el" |
+              awk -F'"' '/^\(defcustom unison-ts-grammar-revision / { print $2 }'
+          }
+          base=$(pin "$BASE")
+          head=$(pin HEAD)
+          if [[ ! $base =~ ^[0-9a-f]{40}$ || ! $head =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected a pinned Unison grammar in both revisions" >&2
+            exit 1
+          fi
+          if [[ $base != "$head" ]]; then
+            echo "revision=$head" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: tree-sitter/setup-action/cli@v2
+        if: steps.pin.outputs.revision
+        with:
+          tree-sitter-ref: v0.26.5
+
+      - uses: actions/checkout@v4
+        if: steps.pin.outputs.revision
+        with:
+          repository: kylegoetz/tree-sitter-unison
+          ref: ${{ steps.pin.outputs.revision }}
+          path: grammar
+          persist-credentials: false
+
+      - name: Test the committed parser against upstream expectations
+        if: steps.pin.outputs.revision
+        working-directory: grammar
+        run: tree-sitter test
+
   corpus:
     name: Compare parsing and highlighting
     runs-on: ubuntu-latest
