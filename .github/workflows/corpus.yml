@@ -1,0 +1,45 @@
+name: Unison corpus
+
+on:
+  pull_request:
+    paths: &corpus-paths
+      - unison-ts-install.el
+      - unison-ts-font-lock.el
+      - unison-ts-mode.el
+      - scripts/compare-corpus.py
+      - scripts/corpus.el
+      - .github/workflows/corpus.yml
+  push:
+    branches: [main]
+    paths: *corpus-paths
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    name: Compare parsing and highlighting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: '30.2'
+
+      - name: Compare the Unison corpus
+        id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/compare-corpus.py "$BASE" HEAD report
+
+      - name: Upload comparison report
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unison-corpus
+          path: report/*.jsonl
+          if-no-files-found: error
