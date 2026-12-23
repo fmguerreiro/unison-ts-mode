@@ -639,6 +639,60 @@ these names: pure\", so this fixture must not use that form."
     (backward-char 1)
     (should (eq (get-text-property (point) 'face) 'font-lock-property-name-face))))
 
+(ert-deftest unison-ts-font-lock/record-literal-field-name ()
+  "Field names in record literals should be highlighted as properties."
+  (unison-ts-mode-tests--with-buffer "mk a b = { fa: a, fb: b }"
+    (should (eq (unison-ts-mode-tests--face-at-string "fa") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "fb") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-pattern-field-name ()
+  "Field names in record patterns should be highlighted as properties."
+  (unison-ts-mode-tests--with-buffer "f = cases\n  { qa: a, qb: _ } -> a"
+    (should (eq (unison-ts-mode-tests--face-at-string "qa") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "qb") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-access ()
+  "Record access (r@field) should highlight @ as an operator and the field."
+  (unison-ts-mode-tests--with-buffer "get p = p@ga"
+    (should (eq (unison-ts-mode-tests--face-at-string "@") 'font-lock-operator-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "ga") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-accessor ()
+  "Record accessor functions ((@field)) should highlight @ and the field."
+  (unison-ts-mode-tests--with-buffer "acc = (@ax)"
+    (should (eq (unison-ts-mode-tests--face-at-string "@") 'font-lock-operator-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "ax") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-update ()
+  "Record updates (r@{field: v}) should highlight @ and the field names."
+  (unison-ts-mode-tests--with-buffer "set p = p@{ sa: 3 }"
+    (should (eq (unison-ts-mode-tests--face-at-string "@") 'font-lock-operator-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "sa") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-field-read ()
+  "Field reads (@field) inside a record update should highlight @ and the field."
+  (unison-ts-mode-tests--with-buffer "inc r = r@{ ca: @cb + 1 }"
+    (should (eq (unison-ts-mode-tests--face-at-string "@cb") 'font-lock-operator-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "cb") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-setter ()
+  "The .set of a record setter (r@field.set v) should be highlighted like the field."
+  (unison-ts-mode-tests--with-buffer "setX r v = r@sx.set v"
+    (should (eq (unison-ts-mode-tests--face-at-string ".set") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "sx") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/record-setter-accessor ()
+  "The .set of a setter function ((@field.set)) should be highlighted like the field."
+  (unison-ts-mode-tests--with-buffer "setter = (@tx.set)"
+    (should (eq (unison-ts-mode-tests--face-at-string ".set") 'font-lock-property-name-face))
+    (should (eq (unison-ts-mode-tests--face-at-string "tx") 'font-lock-property-name-face))))
+
+(ert-deftest unison-ts-font-lock/as-pattern-not-record-access ()
+  "As-patterns (x@(...)) should not highlight the bound name as a field."
+  (unison-ts-mode-tests--with-buffer "f = cases\n  whole@(Some n) -> whole"
+    (should-not (eq (unison-ts-mode-tests--face-at-string "whole")
+                    'font-lock-property-name-face))))
+
 (ert-deftest unison-ts-font-lock/ability-declaration ()
   "Ability declarations should highlight ability keyword."
   (unison-ts-mode-tests--with-buffer "structural ability Store v where\n  get : v\n  put : v -> ()"
@@ -1874,6 +1928,12 @@ the parser routes to the 'add command."
                    (signal 'treesit-query-error '("Invalid node type")))))
               ((symbol-function 'display-warning) #'ignore))
       (should-not (unison-ts-ensure-grammar)))))
+
+(ert-deftest unison-ts-install/accepts-pinned-grammar ()
+  "The grammar built from the pinned revision must pass the compatibility probe."
+  (skip-unless unison-ts-mode-tests--grammar-available)
+  (require 'unison-ts-install)
+  (should (unison-ts--grammar-compatible-p)))
 
 (defun unison-ts-tests--make-git-fixture ()
   "Create a throwaway git repo with two commits and return a plist.

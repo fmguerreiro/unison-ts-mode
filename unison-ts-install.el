@@ -43,7 +43,7 @@ fetches from any host."
   :type 'string
   :group 'unison-ts)
 
-(defcustom unison-ts-grammar-revision "bd385224a50baa039d0390fc749be0a0a3071b75"
+(defcustom unison-ts-grammar-revision "b08375429ed3a226fd9ed2376c59960bfd3d70b5"
   "Git revision (branch, tag, or commit) for the grammar.
 If nil, uses the default branch."
   :type '(choice (const :tag "Default branch" nil)
@@ -140,7 +140,8 @@ that the install call signaled or returned non-nil."
         (treesit-query-compile
          'unison
          '((if_block) (then_block) (else_block)
-           (pattern (var_or_nullary_ctor)) (term_definition "="))
+           (pattern (var_or_nullary_ctor)) (term_definition "=")
+           (at_token))
          t)
         t)
     (treesit-query-error
