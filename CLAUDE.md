@@ -40,7 +40,7 @@ emacs --batch -L . -f batch-byte-compile unison-ts-mode.el unison-ts-font-lock.e
 
 ## Tree-sitter Grammar
 
-Requires the Unison tree-sitter grammar from `https://github.com/kylegoetz/tree-sitter-unison`, pinned to commit `b08375429ed3a226fd9ed2376c59960bfd3d70b5` via `unison-ts-grammar-revision`. Grammar installs automatically when opening a `.u` file (controlled by `unison-ts-grammar-install` customization).
+Requires the Unison tree-sitter grammar from `https://github.com/kylegoetz/tree-sitter-unison`, pinned to commit `88cba67d907634cce30eaa85bbb8a28c563ab533` via `unison-ts-grammar-revision`. Grammar installs automatically when opening a `.u` file (controlled by `unison-ts-grammar-install` customization).
 
 Keywords (`if`, `let`, `use`, `type`, ...) and delimiters (`=`, `:`, `->`, `|`) are anonymous nodes, so font-lock and indent rules match them as strings. Conditional bodies use `if_block`, `then_block`, and `else_block` wrappers. Pattern variables use `(pattern (var_or_nullary_ctor ...))`.
 
