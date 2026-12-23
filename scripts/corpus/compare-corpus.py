@@ -1,6 +1,6 @@
 """Compare two trusted mode commits and their pinned grammars in batch Emacs.
 
-From the repo root: python3 scripts/compare-corpus.py main HEAD /tmp/new-report
+From the repo root: python3 scripts/corpus/compare-corpus.py main HEAD /tmp/new-report
 Requires Python 3.10+, git, curl, tar, cc and Emacs with tree-sitter. The output
 includes the input sources, snapshots (1-based, end-exclusive character ranges)
 and every changed case. Inspect differences even on success: only exceptions
