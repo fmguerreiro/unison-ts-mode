@@ -1,7 +1,7 @@
 ;;; corpus.el --- Batch snapshots for compare-corpus.py -*- lexical-binding: t; -*-
 
 (require 'json)
-(require 'unison-ts-mode)
+(require 'treesit)
 
 (defun corpus-errors (root)
   (let ((stack (list root)) errors)
@@ -25,32 +25,41 @@
         (setq pos end)))
     (vconcat (nreverse faces))))
 
-(defun corpus-snapshot (source)
+(defun corpus-snapshot (source parse-only)
   (with-temp-buffer
     (insert source)
-    (unison-ts-mode)
-    (unless (treesit-parser-list) (error "Mode did not activate a parser"))
-    (let ((start (current-time)))
-      (font-lock-ensure)
-      `((seconds . ,(float-time (time-since start)))
-        (errors . ,(corpus-errors (treesit-buffer-root-node 'unison)))
-        (faces . ,(corpus-faces))))))
+    (if parse-only
+        (let ((parser (treesit-parser-create 'unison)))
+          `((errors . ,(corpus-errors (treesit-parser-root-node parser)))))
+      (unison-ts-mode)
+      (unless (treesit-parser-list) (error "Mode did not activate a parser"))
+      (let ((start (current-time)))
+        (font-lock-ensure)
+        `((seconds . ,(float-time (time-since start)))
+          (errors . ,(corpus-errors (treesit-buffer-root-node 'unison)))
+          (faces . ,(corpus-faces)))))))
 
-(setq treesit-extra-load-path (list (pop command-line-args-left))
-      unison-ts-grammar-install nil
-      coding-system-for-write 'utf-8-unix)
-(unless (treesit-ready-p 'unison t) (error "Cannot load the corpus grammar"))
-(message "Emacs %s, grammar %s" emacs-version (car treesit-extra-load-path))
-(with-temp-buffer
-  (insert-file-contents (pop command-line-args-left))
-  (while (not (eobp))
-    (let* ((input (json-parse-string (buffer-substring-no-properties
-                                      (point) (line-end-position))))
-           (snapshot (condition-case err
-                         (corpus-snapshot (gethash "source" input))
-                       (error `((exception . ,(error-message-string err)))))))
-      (princ (json-encode (cons (cons 'id (gethash "id" input)) snapshot)))
-      (terpri))
-    (forward-line 1)))
+(let* ((grammar (pop command-line-args-left))
+       (cases (pop command-line-args-left))
+       (parse-only (equal (pop command-line-args-left) "--parse-only")))
+  (setq treesit-extra-load-path (list grammar)
+        coding-system-for-write 'utf-8-unix)
+  (unless parse-only
+    (require 'unison-ts-mode)
+    (setq unison-ts-grammar-install nil))
+  (unless (treesit-ready-p 'unison t) (error "Cannot load the corpus grammar"))
+  (message "Emacs %s, grammar %s%s" emacs-version grammar
+           (if parse-only " (parse only)" ""))
+  (with-temp-buffer
+    (insert-file-contents cases)
+    (while (not (eobp))
+      (let* ((input (json-parse-string (buffer-substring-no-properties
+                                        (point) (line-end-position))))
+             (snapshot (condition-case err
+                           (corpus-snapshot (gethash "source" input) parse-only)
+                         (error `((exception . ,(error-message-string err)))))))
+        (princ (json-encode (cons (cons 'id (gethash "id" input)) snapshot)))
+        (terpri))
+      (forward-line 1))))
 
 ;;; corpus.el ends here
