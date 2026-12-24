@@ -1,0 +1,91 @@
+name: Unison corpus
+
+on:
+  pull_request:
+    paths: &corpus-paths
+      - unison-ts-install.el
+      - unison-ts-font-lock.el
+      - unison-ts-mode.el
+      - scripts/corpus/**
+      - .github/workflows/corpus.yml
+  push:
+    branches: [main]
+    paths: *corpus-paths
+
+permissions:
+  contents: read
+
+jobs:
+  upstream:
+    name: Check upstream parse trees
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect a grammar pin change
+        id: pin
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          pin() {
+            git show "$1:unison-ts-install.el" |
+              awk -F'"' '/^\(defcustom unison-ts-grammar-revision / { print $2 }'
+          }
+          base=$(pin "$BASE")
+          head=$(pin HEAD)
+          if [[ ! $base =~ ^[0-9a-f]{40}$ || ! $head =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected a pinned Unison grammar in both revisions" >&2
+            exit 1
+          fi
+          if [[ $base != "$head" ]]; then
+            echo "revision=$head" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: tree-sitter/setup-action/cli@v2
+        if: steps.pin.outputs.revision
+        with:
+          tree-sitter-ref: v0.26.5
+
+      - uses: actions/checkout@v4
+        if: steps.pin.outputs.revision
+        with:
+          repository: kylegoetz/tree-sitter-unison
+          ref: ${{ steps.pin.outputs.revision }}
+          path: grammar
+          persist-credentials: false
+
+      - name: Test the committed parser against upstream expectations
+        if: steps.pin.outputs.revision
+        working-directory: grammar
+        run: tree-sitter test
+
+  corpus:
+    name: Compare parsing and highlighting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: '30.2'
+
+      - name: Compare the Unison corpus
+        id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/corpus/compare-corpus.py "$BASE" HEAD report
+
+      - name: Upload comparison report
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unison-corpus
+          path: report/*.jsonl
+          if-no-files-found: error
