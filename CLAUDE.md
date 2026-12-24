@@ -44,7 +44,7 @@ Requires the Unison tree-sitter grammar from `https://github.com/kylegoetz/tree-
 
 Keywords (`if`, `let`, `use`, `type`, ...) and delimiters (`=`, `:`, `->`, `|`) are anonymous nodes, so font-lock and indent rules match them as strings. Conditional bodies use `if_block`, `then_block`, and `else_block` wrappers. Pattern variables use `(pattern (var_or_nullary_ctor ...))`.
 
-The revision is duplicated in three places that must be kept in sync: `unison-ts-grammar-revision` (`unison-ts-install.el`), the manual build instructions in `README.md`, and the paragraph above in this file. The `Build Unison grammar` step in `.github/workflows/ci.yml` derives the value from `unison-ts-install.el` at run time, so CI always builds the revision the package installs.
+Keep the revision above in sync with `unison-ts-grammar-revision` in `unison-ts-install.el`. The `Build Unison grammar` step in `.github/workflows/ci.yml` reads the revision from that file.
 
 Do not bump the pin without a green Emacs 29 CI run and a clean ERT suite. A `let` block must end with an expression, not a binding; UCM reports "The last element of a block must be an expression" otherwise.
 
