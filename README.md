@@ -2,8 +2,6 @@
 
 Emacs major mode for [Unison](https://www.unison-lang.org/) using tree-sitter.
 
-**Status**: Ready for MELPA submission. Once accepted, install with `M-x package-install RET unison-ts-mode`.
-
 ## Quick Start
 
 1. Install the package (see [Installation](#installation))
@@ -32,7 +30,14 @@ Emacs major mode for [Unison](https://www.unison-lang.org/) using tree-sitter.
 
 ## Installation
 
-### Package
+### MELPA
+
+Enable [MELPA](https://github.com/melpa/melpa#usage) or [MELPA Stable](https://github.com/melpa/melpa#melpa-stable), then run:
+
+1. `M-x package-refresh-contents`
+2. `M-x package-install RET unison-ts-mode RET`
+
+### Install from Git
 
 **use-package + straight:**
 
