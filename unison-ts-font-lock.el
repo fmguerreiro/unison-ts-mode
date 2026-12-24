@@ -40,7 +40,7 @@
 
 (defvar unison-ts-font-lock-operators
   '((or) (and) "|" (operator) "="
-    ":" "->" (cons) (snoc) (at_token)))
+    ":" "->" (cons) (snoc)))
 
 ;; possible faces
 ;; @ref: https://www.gnu.org/software/emacs/manual/html_node/elisp/Faces-for-Font-Lock.html
@@ -130,7 +130,11 @@
 
         :feature operator
         :language unison
-        ([,@unison-ts-font-lock-operators] @font-lock-operator-face)
+        ([,@unison-ts-font-lock-operators] @font-lock-operator-face
+         [(record_access "@" @font-lock-operator-face)
+          (record_accessor "@" @font-lock-operator-face)
+          (record_update "@" @font-lock-operator-face)
+          (record_field_read "@" @font-lock-operator-face)])
 
         :feature delimiter
         :override t

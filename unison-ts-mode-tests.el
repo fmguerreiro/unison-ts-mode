@@ -691,7 +691,9 @@ these names: pure\", so this fixture must not use that form."
   "As-patterns (x@(...)) should not highlight the bound name as a field."
   (unison-ts-mode-tests--with-buffer "f = cases\n  whole@(Some n) -> whole"
     (should-not (eq (unison-ts-mode-tests--face-at-string "whole")
-                    'font-lock-property-name-face))))
+                    'font-lock-property-name-face))
+    (should-not (eq (unison-ts-mode-tests--face-at-string "@")
+                    'font-lock-operator-face))))
 
 (ert-deftest unison-ts-font-lock/ability-declaration ()
   "Ability declarations should highlight ability keyword."

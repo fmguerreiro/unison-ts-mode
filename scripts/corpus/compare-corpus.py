@@ -1,10 +1,10 @@
 """Compare two trusted mode commits and their pinned grammars in batch Emacs.
 
 From the repo root: python3 scripts/corpus/compare-corpus.py main HEAD /tmp/new-report
-Requires Python 3.10+, git, curl, tar, cc and Emacs with tree-sitter. The output
-includes the input sources, snapshots (1-based, end-exclusive character ranges)
-and every changed case. Inspect differences even on success: only exceptions
-and newly broken parses automatically fail the run.
+Requires Python 3.10+, git, curl, tar, cc and Emacs with tree-sitter.
+The report includes the inputs, changed cases and paired mode snapshots.
+A pin change adds parse-only snapshots for both grammars. Ranges are 1-based
+and end-exclusive. Only exceptions and newly broken parses fail the run.
 """
 
 import argparse
@@ -75,25 +75,31 @@ def fixtures(grammar, compiler, extra):
 
 
 def snapshots(out, runs):
+    runner = Path(__file__).with_name('corpus.el')
+    cases = out / 'cases.jsonl'
+
     def capture(name):
         mode, grammar = runs[name]
+        command = ['emacs', '-Q', '--batch']
+        if mode is not None:
+            command.extend(['-L', mode])
+        command.extend(['-l', runner, grammar, cases])
+        if mode is None:
+            command.append('--parse-only')
         with (out / f'{name}.jsonl').open('w') as stream:
-            subprocess.run(['emacs', '-Q', '--batch', '-L', mode, '-l',
-                            Path(__file__).with_name('corpus.el'), grammar, out / 'cases.jsonl'],
-                           stdout=stream, check=True)
+            subprocess.run(command, stdout=stream, check=True)
 
     with ThreadPoolExecutor(max_workers=len(runs)) as pool:
         jobs = [pool.submit(capture, name) for name in runs]
         for job in jobs:
             job.result()
 
-    if 'grammar' not in runs:
-        print('Grammar pin unchanged; reusing the base snapshot')
-        (out / 'grammar.jsonl').hardlink_to(out / 'base.jsonl')
-
 
 def compare(out, names):
-    totals = {name: 0.0 for name in names}
+    pairs = [('base', 'head')]
+    if 'grammar-base' in names:
+        pairs.append(('grammar-base', 'grammar-head'))
+    totals = {'base': 0.0, 'head': 0.0}
     broken = {name: 0 for name in names}
     failed = changed = regressions = 0
     with ExitStack() as stack:
@@ -103,20 +109,23 @@ def compare(out, names):
         for case, *rows in zip(cases, *streams, strict=True):
             data = json.loads(case)
             runs = dict(zip(names, map(json.loads, rows)))
+            exceptions = 0
             for name, run in runs.items():
                 if run['id'] != data['id']:
                     raise ValueError(f'Out of order snapshot: {run["id"]}')
-                totals[name] += run.pop('seconds', 0)
+                if name in totals:
+                    totals[name] += run.pop('seconds', 0)
                 broken[name] += bool(run.get('errors'))
-                failed += 'exception' in run
-            base, head = runs['base'], runs['head']
-            grammar = runs.setdefault('grammar', base)
-            if base != grammar or grammar != head or 'exception' in head:
+                exceptions += 'exception' in run
+            failed += exceptions
+            if exceptions or any(runs[a] != runs[b] for a, b in pairs):
                 changed += 1
-                regressions += base.get('errors') == [] and bool(head.get('errors'))
+                regressions += any(runs[a].get('errors') == [] and bool(runs[b].get('errors'))
+                                   for a, b in pairs)
                 print(json.dumps({**data, **runs}), file=report)
     for name in names:
-        print(f'{name}: {broken[name]} inputs with parse errors, {totals[name]:.3f}s fontifying')
+        timing = f', {totals[name]:.3f}s fontifying' if name in totals else ''
+        print(f'{name}: {broken[name]} inputs with parse errors{timing}')
     print(f'{changed} changed cases, {regressions} newly broken parses, {failed} exceptions')
     return bool(regressions or failed)
 
@@ -149,10 +158,10 @@ def main():
     if not count:
         parser.error('No cases selected')
     print(f'{count} cases, Unison {UNISON}', flush=True)
-    runs = {'base': (base, old)}
+    runs = {'base': (base, old), 'head': (head, new)}
     if old != new:
-        runs['grammar'] = (base, new)
-    runs['head'] = (head, new)
+        runs['grammar-base'] = (None, old)
+        runs['grammar-head'] = (None, new)
     snapshots(out, runs)
     return compare(out, runs)
 
