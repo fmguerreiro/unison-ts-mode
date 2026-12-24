@@ -17,6 +17,8 @@ from contextlib import ExitStack
 from pathlib import Path
 
 
+# This snapshot includes the upstream record syntax examples in new-records.md.
+# Pin it so reruns use the same Unison examples.
 UNISON = 'e9b058fc14c54e514c0aaee68691ab5176fbb5ff'
 
 
